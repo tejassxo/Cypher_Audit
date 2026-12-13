@@ -27,7 +27,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
       {/* Hero Section */}
       <section
         ref={heroRef}
-        aria-label="About CYPHER"
+        aria-label="About Cypher Check"
         className="glass-panel relative overflow-hidden rounded-3xl px-6 py-10 text-center sm:px-10 sm:py-14"
       >
         <div
@@ -43,7 +43,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
           <div className="landing-reveal logo-frame mb-5 flex h-24 w-24 items-center justify-center overflow-hidden rounded-2xl border border-white/20 shadow-[inset_0_1px_1.5px_rgba(255,255,255,0.32),0_18px_45px_rgba(0,0,0,0.45)] sm:h-28 sm:w-28">
             <img
               src="/cypher-emblem.png"
-              alt="CYPHER Shield Logo"
+              alt="Cypher Check Shield Logo"
               className="h-full w-full object-cover"
               draggable={false}
             />
@@ -59,7 +59,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
           </h1>
 
           <p className="landing-reveal mt-4 max-w-xl text-base leading-relaxed text-neutral-400 sm:text-lg">
-            CYPHER checks your password right inside your device memory, spots easy-to-guess
+            Cypher Check checks your password right inside your device memory, spots easy-to-guess
             patterns, checks real public data leaks privately, and suggests stronger upgrades in
             seconds.
           </p>

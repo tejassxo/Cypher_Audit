@@ -1,6 +1,6 @@
 {
-  "name": "CYPHER — Private Password Checker",
-  "short_name": "CYPHER",
+  "name": "Cypher Check — Private Password Checker",
+  "short_name": "Cypher Check",
   "description": "100% browser-only password strength checker with real k-anonymity leak checking and smart upgrades.",
   "start_url": "/",
   "display": "standalone",

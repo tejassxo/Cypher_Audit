@@ -26,7 +26,7 @@ function CypherEmblem() {
     <div className="logo-frame relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/20 shadow-[inset_0_1px_1.5px_rgba(255,255,255,0.32),inset_0_-1px_1px_rgba(0,0,0,0.5),0_6px_18px_rgba(0,0,0,0.35)]">
       <img
         src="/cypher-emblem.png"
-        alt="CYPHER Logo"
+        alt="Cypher Check Logo"
         className="h-full w-full object-cover"
         draggable={false}
       />
@@ -62,7 +62,7 @@ export function TopHudBar({
             <div className="flex flex-col">
               <div className="flex items-center gap-2">
                 <span className="font-sans text-lg font-semibold tracking-tight text-white">
-                  CYPHER
+                  Cypher Check
                 </span>
                 <span className="hidden h-3 w-px bg-white/20 sm:inline-block" />
                 <span className="hidden font-sans text-xs font-medium text-neutral-400 sm:inline-block">

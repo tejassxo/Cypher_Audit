@@ -130,7 +130,7 @@ export function IntroSplash({ onComplete }: IntroSplashProps) {
     <div
       ref={rootRef}
       role="status"
-      aria-label="Opening CYPHER"
+      aria-label="Opening Cypher Check"
       className="intro-splash-root fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#000000] px-6 select-none"
     >
       {/* Subtle monochrome edge spotlight centered behind the logo */}
@@ -194,7 +194,7 @@ export function IntroSplash({ onComplete }: IntroSplashProps) {
         {/* Wordmark reveal */}
         <div ref={titleRef} className="mt-4 flex flex-col items-center text-center">
           <span className="font-sans text-2xl font-semibold tracking-[0.28em] text-white sm:text-3xl">
-            CYPHER
+            Cypher Check
           </span>
           <span className="mt-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-neutral-400">
             Private Password Checker

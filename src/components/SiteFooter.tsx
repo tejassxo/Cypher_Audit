@@ -41,7 +41,7 @@ const DOCS: Record<DocId, DocContent> = {
     title: 'Privacy Policy',
     subtitle: 'Zero storage, zero accounts, zero tracking.',
     paragraphs: [
-      'CYPHER runs entirely inside your own browser. Any password, name, birth year, or city you type is kept strictly in temporary device memory while this tab is open.',
+      'Cypher Check runs entirely inside your own browser. Any password, name, birth year, or city you type is kept strictly in temporary device memory while this tab is open.',
       'We do not have a backend server, database, analytics tracker, or advertising script. We never store, log, sell, or see your passwords.',
       'Your dark/light theme choice is the only setting saved in browser localStorage. Enabling Auto-Clear automatically wipes the password field after 60 seconds of inactivity.',
     ],
@@ -60,18 +60,18 @@ const DOCS: Record<DocId, DocContent> = {
     title: 'Terms of Use',
     subtitle: 'Educational and defensive security tool.',
     paragraphs: [
-      'CYPHER is provided as a free, client-side educational and self-audit tool to help users understand password safety and improve their personal account security.',
+      'Cypher Check is provided as a free, client-side educational and self-audit tool to help users understand password safety and improve their personal account security.',
       'Crack-time estimates are mathematical approximations based on typical GPU throughput models. Always pair strong, unique passwords with 2-Step Verification (2FA) or Passkeys where available.',
       'This software is provided "as is" without warranty of any kind, as described in the MIT License.',
     ],
   },
   license: {
     title: 'MIT License',
-    subtitle: 'Open-source license governing CYPHER.',
+    subtitle: 'Open-source license governing Cypher Check.',
     paragraphs: [],
     codeBlock: `MIT License
 
-Copyright (c) 2026 CYPHER
+Copyright (c) 2026 Cypher Check
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -120,13 +120,13 @@ export function SiteFooter({
                 <div className="logo-frame flex h-7 w-7 items-center justify-center overflow-hidden rounded-lg border border-white/20">
                   <img
                     src="/cypher-emblem.png"
-                    alt="CYPHER Logo"
+                    alt="Cypher Check Logo"
                     className="h-full w-full object-cover"
                     draggable={false}
                   />
                 </div>
                 <span className="font-sans text-base font-semibold tracking-tight text-white">
-                  CYPHER
+                  Cypher Check
                 </span>
               </div>
               <p className="max-w-md text-sm leading-relaxed text-neutral-400">
@@ -281,7 +281,7 @@ export function SiteFooter({
           </div>
 
           <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-5 text-xs text-neutral-500">
-            <span>© 2026 CYPHER. Released under the MIT License.</span>
+            <span>© 2026 Cypher Check. Released under the MIT License.</span>
             <span>Leak range checks powered by Have I Been Pwned (k-anonymity, 5-char prefix only).</span>
           </div>
         </div>

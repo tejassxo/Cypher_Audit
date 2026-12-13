@@ -1,7 +1,7 @@
 <div align="center">
-  <img src="public/cypher-emblem.png" alt="CYPHER Logo" width="120" />
+  <img src="public/cypher-emblem.png" alt="Cypher Check Logo" width="120" />
 
-  <h1>CYPHER</h1>
+  <h1>Cypher Check</h1>
   <p><strong>Private, 100% browser-only password strength checker, real breach-range inspector, and upgrade generator.</strong></p>
 
   <p>
@@ -26,7 +26,7 @@
 
 ## Overview
 
-**CYPHER** helps anyone check whether their password is safe **without ever sending it to a server**. Every calculation—entropy scoring, dictionary & leetspeak reversal, keyboard-pattern detection, personal-info profiling, CSPRNG password generation, and breach matching—runs strictly inside your browser using a dedicated **Web Worker** and the **Web Crypto API**.
+**Cypher Check** helps anyone check whether their password is safe **without ever sending it to a server**. Every calculation—entropy scoring, dictionary & leetspeak reversal, keyboard-pattern detection, personal-info profiling, CSPRNG password generation, and breach matching—runs strictly inside your browser using a dedicated **Web Worker** and the **Web Crypto API**.
 
 No backend. No database. No cookies. No analytics.
 
