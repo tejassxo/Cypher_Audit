@@ -297,7 +297,7 @@ export function SiteFooter({
           onClick={() => setOpenDoc(null)}
         >
           <div
-            className="glass-panel max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-2xl p-6"
+            className="glass-panel max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-2xl p-5 sm:p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex items-start justify-between gap-4">

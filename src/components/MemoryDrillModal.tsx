@@ -54,7 +54,7 @@ export function MemoryDrillModal({ target, title, onClose }: MemoryDrillModalPro
       onClick={onClose}
     >
       <div
-        className="glass-panel w-full max-w-md rounded-2xl p-6"
+        className="glass-panel max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl p-5 sm:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-start justify-between gap-3">

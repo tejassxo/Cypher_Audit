@@ -330,7 +330,7 @@ export default function App() {
   }, [handleToggleTheme]);
 
   return (
-    <div className="glass-grid-backdrop flex min-h-screen flex-col bg-void text-neutral-100">
+    <div className="glass-grid-backdrop flex min-h-[100dvh] flex-col bg-void text-neutral-100">
       {showIntro && (
         <IntroSplash key={introKey} onComplete={() => setShowIntro(false)} />
       )}

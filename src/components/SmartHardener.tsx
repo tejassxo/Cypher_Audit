@@ -41,7 +41,7 @@ export function SmartHardener({
   };
 
   return (
-    <div className="flex max-h-[212px] flex-col gap-2 overflow-y-auto pr-1">
+    <div className="flex flex-col gap-2 lg:max-h-[240px] lg:overflow-y-auto lg:pr-1">
       {suggestions.map((item) => {
         const isCopied = copiedId === item.id;
         return (

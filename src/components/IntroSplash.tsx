@@ -156,7 +156,7 @@ export function IntroSplash({ onComplete }: IntroSplashProps) {
       <div className="relative flex flex-col items-center">
         <div
           ref={emblemRef}
-          className="relative h-56 w-56 sm:h-64 sm:w-64"
+          className="relative h-44 w-44 sm:h-56 sm:w-56 md:h-64 md:w-64 [@media(max-height:500px)]:h-32 [@media(max-height:500px)]:w-32"
           aria-hidden="true"
         >
           {/* Solid lower shield/mask/eye layer blending seamlessly into pure black */}

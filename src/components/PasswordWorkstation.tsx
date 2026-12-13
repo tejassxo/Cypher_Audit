@@ -343,15 +343,15 @@ export function PasswordWorkstation({
       {/* Separate Box 1: Password Input Card */}
       <section
         aria-label="Password Input"
-        className={`glass-panel rounded-2xl p-5 transition-colors duration-300 sm:p-6 ${meta.panelBorder}`}
+        className={`glass-panel rounded-2xl p-4 transition-colors duration-300 sm:p-6 ${meta.panelBorder}`}
       >
         {/* Header Row */}
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-neutral-400">
+        <div className="mb-3.5 flex flex-col gap-2.5 sm:mb-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2 text-neutral-400">
             <KeyRound
-              className={`h-4 w-4 ${tone === 'neutral' ? 'text-neutral-300' : meta.text}`}
+              className={`h-4 w-4 shrink-0 ${tone === 'neutral' ? 'text-neutral-300' : meta.text}`}
             />
-            <h1 className="font-sans text-lg font-semibold normal-case tracking-tight text-white sm:text-xl">
+            <h1 className="font-sans text-base font-semibold tracking-tight text-white sm:text-xl">
               Check How Safe Your Password Is
             </h1>
           </div>
@@ -420,11 +420,11 @@ export function PasswordWorkstation({
         {/* Extra-Tall Prominent Password Input */}
         <div className="relative">
           <div
-            className={`pointer-events-none absolute inset-y-0 left-5 flex items-center transition-colors ${
+            className={`pointer-events-none absolute inset-y-0 left-3.5 flex items-center transition-colors sm:left-5 ${
               tone === 'neutral' ? 'text-neutral-400' : meta.text
             }`}
           >
-            <Fingerprint className="h-7 w-7" />
+            <Fingerprint className="h-5 w-5 sm:h-7 sm:w-7" />
           </div>
           <input
             ref={inputRef}
@@ -437,26 +437,30 @@ export function PasswordWorkstation({
             autoCorrect="off"
             autoCapitalize="off"
             spellCheck={false}
-            className={`input-obsidian min-h-[78px] w-full rounded-2xl py-6 pl-16 pr-32 font-mono text-2xl text-white transition-colors placeholder:font-sans placeholder:text-lg placeholder:text-neutral-500 sm:min-h-[92px] sm:py-7 sm:text-3xl ${meta.inputFocus}`}
+            className={`input-obsidian min-h-[60px] w-full rounded-2xl py-4 pl-11 pr-24 font-mono text-base text-white transition-colors placeholder:font-sans placeholder:text-sm placeholder:text-neutral-500 sm:min-h-[82px] sm:py-6 sm:pl-14 sm:pr-28 sm:text-2xl sm:placeholder:text-lg lg:min-h-[90px] lg:py-7 lg:pl-16 lg:pr-32 lg:text-3xl ${meta.inputFocus}`}
           />
-          <div className="absolute inset-y-0 right-3.5 flex items-center gap-1.5">
+          <div className="absolute inset-y-0 right-2 flex items-center gap-1 sm:right-3 sm:gap-1.5">
             {password.length > 0 && (
               <button
                 type="button"
                 onClick={() => onPasswordChange('')}
                 aria-label="Clear password input"
-                className="flex h-12 w-12 items-center justify-center rounded-xl text-neutral-400 transition-colors hover:bg-white/[0.08] hover:text-white"
+                className="flex h-9 w-9 items-center justify-center rounded-xl text-neutral-400 transition-colors hover:bg-white/[0.08] hover:text-white sm:h-11 sm:w-11 lg:h-12 lg:w-12"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4 sm:h-5 sm:w-5" />
               </button>
             )}
             <button
               type="button"
               onClick={() => setRevealed((r) => !r)}
               aria-label={revealed ? 'Hide password' : 'Show password'}
-              className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/[0.06] text-neutral-200 transition-colors hover:bg-white/[0.14] hover:text-white"
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/[0.06] text-neutral-200 transition-colors hover:bg-white/[0.14] hover:text-white sm:h-11 sm:w-11 lg:h-12 lg:w-12"
             >
-              {revealed ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+              {revealed ? (
+                <EyeOff className="h-4 w-4 sm:h-5 sm:w-5" />
+              ) : (
+                <Eye className="h-4 w-4 sm:h-5 sm:w-5" />
+              )}
             </button>
           </div>
         </div>
@@ -614,7 +618,7 @@ export function PasswordWorkstation({
       {/* Separate Box 2: Analytics & Results Card */}
       <section
         aria-label="Password Safety Analytics"
-        className={`glass-panel rounded-2xl p-5 transition-colors duration-300 sm:p-6 ${meta.panelBorder}`}
+        className={`glass-panel rounded-2xl p-4 transition-colors duration-300 sm:p-6 ${meta.panelBorder}`}
       >
 
       {/* Color-Coded 5-Segment Strength Bar & Stats */}
@@ -674,7 +678,7 @@ export function PasswordWorkstation({
         </div>
 
         {/* Simple Character Count Strip */}
-        <div className="mt-3 grid grid-cols-5 gap-2 text-xs">
+        <div className="mt-3 grid grid-cols-3 gap-2 text-xs sm:grid-cols-5">
           {[
             { label: 'Length', value: audit.charset.length },
             { label: 'a-z', value: audit.charset.lowercase },
@@ -684,9 +688,9 @@ export function PasswordWorkstation({
           ].map((item) => (
             <div
               key={item.label}
-              className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-inset/75 px-3 py-2"
+              className="flex items-center justify-between gap-1 rounded-lg border border-white/[0.06] bg-inset/75 px-2.5 py-2 sm:px-3"
             >
-              <span className="font-sans font-medium text-neutral-400">{item.label}</span>
+              <span className="truncate font-sans font-medium text-neutral-400">{item.label}</span>
               <span
                 className={`font-mono text-sm tabular-nums font-semibold ${
                   item.value > 0 ? 'text-white' : 'text-neutral-600'
@@ -701,23 +705,23 @@ export function PasswordWorkstation({
 
       {/* Color-Coded Known Data Leak Check Strip */}
       <div
-        className={`mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-2.5 transition-colors duration-300 ${breachContainerClasses}`}
+        className={`mb-4 flex flex-col gap-3 rounded-xl border px-3.5 py-3 transition-colors duration-300 sm:flex-row sm:items-center sm:justify-between sm:px-4 ${breachContainerClasses}`}
       >
-        <div className="flex min-w-0 items-center gap-3">
+        <div className="flex min-w-0 items-start gap-2.5 sm:items-center sm:gap-3">
           {breachIsBad ? (
-            <ShieldAlert className="h-4 w-4 shrink-0 text-red-400" />
+            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-red-400 sm:mt-0" />
           ) : breachIsGood ? (
-            <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400" />
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400 sm:mt-0" />
           ) : breach.state === 'offline' || offlineMode ? (
-            <WifiOff className="h-4 w-4 shrink-0 text-amber-400" />
+            <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-amber-400 sm:mt-0" />
           ) : (
             <Radar
-              className={`h-4 w-4 shrink-0 text-neutral-400 ${
+              className={`mt-0.5 h-4 w-4 shrink-0 text-neutral-400 sm:mt-0 ${
                 breachIsChecking ? 'animate-pulse text-amber-400' : ''
               }`}
             />
           )}
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2 font-sans text-xs">
               <span
                 className={
@@ -736,13 +740,13 @@ export function PasswordWorkstation({
                 </span>
               )}
             </div>
-            <p className="truncate font-sans text-xs text-neutral-300/90 sm:whitespace-normal">
+            <p className="mt-0.5 break-words font-sans text-xs text-neutral-300/90">
               {breach.message}
             </p>
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
           <button
             type="button"
             onClick={() => setPrivacyOpen((p) => !p)}
@@ -751,7 +755,7 @@ export function PasswordWorkstation({
             title="Inspect exact data sent over the network"
           >
             <Terminal className="h-3 w-3" />
-            <span className="hidden sm:inline">Proof of Privacy</span>
+            <span>Proof of Privacy</span>
           </button>
 
           <span
@@ -807,29 +811,33 @@ export function PasswordWorkstation({
             </span>
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-hairline bg-surface-1/60">
-            <table className="w-full text-left text-[13px]">
+          <div className="overflow-x-auto rounded-xl border border-hairline bg-surface-1/60">
+            <table className="w-full min-w-[290px] text-left text-[13px]">
               <thead>
                 <tr className="border-b border-hairline bg-inset/80 font-sans text-xs font-medium text-neutral-400">
-                  <th className="px-3.5 py-2.5 font-medium">Website Protection</th>
-                  <th className="hidden px-3.5 py-2.5 font-medium sm:table-cell">Method</th>
-                  <th className="px-3.5 py-2.5 text-right font-medium">Est. Time</th>
-                  <th className="px-3.5 py-2.5 text-right font-medium">Safety</th>
+                  <th className="px-2.5 py-2.5 font-medium sm:px-3.5">Website Protection</th>
+                  <th className="hidden px-3.5 py-2.5 font-medium md:table-cell">Method</th>
+                  <th className="whitespace-nowrap px-2.5 py-2.5 text-right font-medium sm:px-3.5">
+                    Est. Time
+                  </th>
+                  <th className="whitespace-nowrap px-2.5 py-2.5 text-right font-medium sm:px-3.5">
+                    Safety
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.06]">
                 {audit.kdfMatrix.map((row) => (
                   <tr key={row.id} className="transition-colors hover:bg-white/[0.025]">
-                    <td className="px-3.5 py-3 font-medium text-neutral-100">
+                    <td className="px-2.5 py-2.5 font-medium text-neutral-100 sm:px-3.5 sm:py-3">
                       {KDF_FRIENDLY_LABELS[row.id] ?? row.algorithm}
                     </td>
-                    <td className="hidden px-3.5 py-3 font-mono text-xs text-neutral-500 sm:table-cell">
+                    <td className="hidden px-3.5 py-3 font-mono text-xs text-neutral-500 md:table-cell">
                       {row.algorithm}
                     </td>
-                    <td className="px-3.5 py-3 text-right font-mono font-semibold tabular-nums text-white">
+                    <td className="whitespace-nowrap px-2.5 py-2.5 text-right font-mono font-semibold tabular-nums text-white sm:px-3.5 sm:py-3">
                       {row.formattedTime}
                     </td>
-                    <td className="px-3.5 py-3 text-right">
+                    <td className="whitespace-nowrap px-2.5 py-2.5 text-right sm:px-3.5 sm:py-3">
                       <span
                         className={`inline-block rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-[0.06em] ${
                           password.length === 0
@@ -889,7 +897,7 @@ export function PasswordWorkstation({
               onPractice={(candidate, title) => setDrillTarget({ candidate, title })}
             />
           ) : (
-            <div className="flex max-h-[212px] flex-col gap-2 overflow-y-auto pr-1">
+            <div className="flex flex-col gap-2 lg:max-h-[240px] lg:overflow-y-auto lg:pr-1">
               {password.length === 0 ? (
                 <div className="flex h-[204px] flex-col items-center justify-center rounded-xl border border-dashed border-hairline bg-inset/40 px-4 text-center">
                   <p className="font-mono text-xs uppercase tracking-[0.12em] text-neutral-300">
@@ -942,8 +950,8 @@ export function PasswordWorkstation({
       </div>
       </section>
 
-      {/* Keyboard Shortcuts Hint */}
-      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-neutral-500">
+      {/* Keyboard Shortcuts Hint (desktop / physical keyboard only) */}
+      <div className="hidden flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-neutral-500 md:flex">
         <span><kbd className="rounded border border-white/15 bg-inset px-1.5 py-0.5 font-mono text-[10px] text-neutral-300">/</kbd> focus input</span>
         <span><kbd className="rounded border border-white/15 bg-inset px-1.5 py-0.5 font-mono text-[10px] text-neutral-300">Esc</kbd> clear</span>
         <span><kbd className="rounded border border-white/15 bg-inset px-1.5 py-0.5 font-mono text-[10px] text-neutral-300">Ctrl+Enter</kbd> show/hide</span>

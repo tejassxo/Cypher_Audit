@@ -54,7 +54,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
             <span className="text-neutral-200">100% Browser-Only · Zero Storage</span>
           </span>
 
-          <h1 className="landing-reveal text-3xl font-semibold tracking-tight text-white sm:text-5xl">
+          <h1 className="landing-reveal text-2xl font-semibold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">
             Find out if your password is safe—without ever sharing it.
           </h1>
 

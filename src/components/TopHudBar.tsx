@@ -50,26 +50,26 @@ export function TopHudBar({
 }: TopHudBarProps) {
   return (
     <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-void/80 backdrop-blur-2xl">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-3">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 lg:px-8">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <button
             type="button"
             onClick={() => onNavigate('landing')}
-            className="flex items-center gap-3 text-left transition-opacity hover:opacity-90"
+            className="flex min-w-0 items-center gap-2.5 text-left transition-opacity hover:opacity-90 sm:gap-3"
             title="Go to Home & Tips"
           >
             <CypherEmblem />
-            <div className="flex flex-col">
+            <div className="flex min-w-0 flex-col">
               <div className="flex items-center gap-2">
-                <span className="font-sans text-lg font-semibold tracking-tight text-white">
+                <span className="truncate font-sans text-base font-semibold tracking-tight text-white sm:text-lg">
                   Cypher Check
                 </span>
-                <span className="hidden h-3 w-px bg-white/20 sm:inline-block" />
-                <span className="hidden font-sans text-xs font-medium text-neutral-400 sm:inline-block">
+                <span className="hidden h-3 w-px bg-white/20 md:inline-block" />
+                <span className="hidden font-sans text-xs font-medium text-neutral-400 md:inline-block">
                   {workerReady ? 'Ready' : 'Starting'}
                 </span>
               </div>
-              <span className="font-sans text-xs text-neutral-500">
+              <span className="hidden truncate font-sans text-xs text-neutral-500 sm:block">
                 Private Password Checker
               </span>
             </div>
@@ -80,17 +80,17 @@ export function TopHudBar({
             onClick={onReplayIntro}
             aria-label="Replay intro animation"
             title="Replay 2-second intro"
-            className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-neutral-400 transition-colors hover:border-white/25 hover:bg-white/[0.09] hover:text-white"
+            className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-neutral-400 transition-colors hover:border-white/25 hover:bg-white/[0.09] hover:text-white sm:flex"
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={() => onNavigate(activeView === 'landing' ? 'checker' : 'landing')}
-            className="btn-liquid-glass rounded-full px-3.5 py-1.5 font-sans text-xs font-medium text-neutral-200"
+            className="btn-liquid-glass rounded-full px-2.5 py-1.5 font-sans text-xs font-medium text-neutral-200 sm:px-3.5"
           >
             {activeView === 'landing' ? (
               <>
@@ -100,13 +100,14 @@ export function TopHudBar({
             ) : (
               <>
                 <BookOpen className="h-3.5 w-3.5" />
-                <span>About &amp; Tips</span>
+                <span className="hidden sm:inline">About &amp; Tips</span>
+                <span className="sm:hidden">Tips</span>
               </>
             )}
           </button>
 
           <div
-            className="status-pill hidden sm:inline-flex"
+            className="status-pill hidden md:inline-flex"
             title="Your password never leaves this browser tab"
           >
             <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
@@ -132,7 +133,7 @@ export function TopHudBar({
             }}
             aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
             title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            className="btn-liquid-glass flex h-8 w-8 items-center justify-center rounded-full p-0 text-neutral-200 transition-transform duration-200 active:scale-90"
+            className="btn-liquid-glass flex h-8 w-8 shrink-0 items-center justify-center rounded-full p-0 text-neutral-200 transition-transform duration-200 active:scale-90"
           >
             <span
               className={`flex items-center justify-center transition-transform duration-300 ${
@@ -151,7 +152,7 @@ export function TopHudBar({
             type="button"
             onClick={onToggleOffline}
             aria-pressed={offlineMode}
-            className={`btn-liquid-glass rounded-full px-3.5 py-1.5 font-sans text-xs font-medium ${
+            className={`btn-liquid-glass rounded-full px-2.5 py-1.5 font-sans text-xs font-medium sm:px-3.5 ${
               offlineMode
                 ? 'border-amber-400/40 bg-amber-500/15 text-amber-300'
                 : 'border-emerald-400/30 bg-emerald-500/10 text-emerald-300'
@@ -161,12 +162,12 @@ export function TopHudBar({
             {offlineMode ? (
               <>
                 <WifiOff className="h-3.5 w-3.5" />
-                <span>Offline</span>
+                <span className="hidden sm:inline">Offline</span>
               </>
             ) : (
               <>
                 <Wifi className="h-3.5 w-3.5" />
-                <span>Leak Check On</span>
+                <span className="hidden sm:inline">Leak Check On</span>
               </>
             )}
           </button>
