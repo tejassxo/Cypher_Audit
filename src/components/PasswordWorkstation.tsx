@@ -611,6 +611,24 @@ export function PasswordWorkstation({
                 className="input-obsidian w-full rounded-lg px-3 py-2 font-mono text-xs text-white placeholder:text-neutral-600"
               />
             </div>
+
+            {hasContext && (
+              <div className="mt-2.5 flex items-center gap-2 text-xs">
+                {password.length === 0 ? (
+                  <span className="text-neutral-400">
+                    Type a password above to check if any of these details appear inside it.
+                  </span>
+                ) : audit.diagnostics.some((d) => d.category === 'context' && d.code === 'CTX_PROFILE') ? (
+                  <span className="font-medium text-red-400">
+                    Match found! Your password contains personal info from these fields.
+                  </span>
+                ) : (
+                  <span className="font-medium text-emerald-400">
+                    Good — none of these personal details were found in your current password.
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         )}
       </section>

@@ -607,6 +607,7 @@ function findDictionaryHits(normalized: string): {
 export interface ContextHit {
   field: 'firstName' | 'birthYear' | 'cityOrAlias';
   value: string;
+  matchedText: string;
   mutationType: 'direct' | 'reversed' | 'year-suffix' | 'leet-normalized';
 }
 
@@ -616,6 +617,7 @@ export function detectContextMutations(
   context: UserContextInput
 ): ContextHit[] {
   const hits: ContextHit[] = [];
+  if (!password) return hits;
   const lower = password.toLowerCase();
   const reversedLower = lower.split('').reverse().join('');
   const reversedNorm = normalizedLeet.split('').reverse().join('');
@@ -630,30 +632,42 @@ export function detectContextMutations(
     const normToken = normalizeLeetspeak(token);
 
     if (lower.includes(token)) {
-      hits.push({ field, value: rawToken.trim(), mutationType: 'direct' });
+      hits.push({
+        field,
+        value: rawToken.trim(),
+        matchedText: token,
+        mutationType: 'direct',
+      });
     } else if (normalizedLeet.includes(normToken)) {
       hits.push({
         field,
         value: rawToken.trim(),
+        matchedText: normToken,
         mutationType: 'leet-normalized',
       });
     } else if (reversedLower.includes(token) || reversedNorm.includes(normToken)) {
-      hits.push({ field, value: rawToken.trim(), mutationType: 'reversed' });
+      hits.push({
+        field,
+        value: rawToken.trim(),
+        matchedText: token.split('').reverse().join(''),
+        mutationType: 'reversed',
+      });
     } else if (field === 'birthYear' && token.length === 4) {
       const shortYear = token.slice(2);
-      if (lower.endsWith(shortYear)) {
+      if (lower.includes(shortYear)) {
         hits.push({
           field,
           value: `${rawToken.trim()} (${shortYear})`,
+          matchedText: shortYear,
           mutationType: 'year-suffix',
         });
       }
     }
   };
 
-  inspectToken(context.firstName, 'firstName', 3);
+  inspectToken(context.firstName, 'firstName', 2);
   inspectToken(context.birthYear, 'birthYear', 2);
-  inspectToken(context.cityOrAlias, 'cityOrAlias', 3);
+  inspectToken(context.cityOrAlias, 'cityOrAlias', 2);
 
   return hits;
 }
@@ -1036,7 +1050,7 @@ export function evaluatePassword(
       label: `Contains personal info (${fieldLabel})`,
       detail: `Uses "${hit.value}"—anyone who knows you or checks your social media could guess this.`,
       penaltyBits: pen,
-      matchedFragment: hit.value,
+      matchedFragment: hit.matchedText,
     });
   }
 
