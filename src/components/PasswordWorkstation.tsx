@@ -50,10 +50,10 @@ interface PasswordWorkstationProps {
 }
 
 const KDF_FRIENDLY_LABELS: Record<string, string> = {
-  'fast-hash': 'Old Weak Sites',
-  'ntlm-sha256': 'Standard Fast Sites',
-  'bcrypt-10': 'Protected Sites',
-  argon2id: 'Modern High-Security Sites',
+  'fast-hash': 'Old Websites',
+  'ntlm-sha256': 'Normal Websites',
+  'bcrypt-10': 'Protected Websites',
+  argon2id: 'Top-Security Websites',
 };
 
 type Tone = 'neutral' | 'red' | 'yellow' | 'green';
@@ -651,7 +651,7 @@ export function PasswordWorkstation({
             <span className="text-sm text-neutral-300">{meta.hint}</span>
           </div>
 
-          <div className="flex items-baseline gap-4 font-mono">
+          <div className="flex items-baseline gap-3 font-mono">
             <div className="flex items-baseline gap-1.5">
               <span
                 ref={entropyNumberRef}
@@ -659,14 +659,9 @@ export function PasswordWorkstation({
               >
                 0.0
               </span>
-              <span className="text-[10px] uppercase tracking-[0.12em] text-neutral-400">
-                score
+              <span className="font-sans text-xs font-medium text-neutral-400">
+                / 100+ score
               </span>
-            </div>
-            <div className="hidden text-[11px] text-neutral-500 sm:block">
-              Max <span className="text-neutral-300">{audit.rawEntropyBits.toFixed(0)}</span>
-              {' · '}
-              Lost <span className={audit.penaltyBits > 0 ? 'text-red-400' : 'text-neutral-300'}>-{audit.penaltyBits.toFixed(0)}</span>
             </div>
           </div>
         </div>
@@ -815,118 +810,185 @@ export function PasswordWorkstation({
         </div>
       )}
 
-      {/* Bottom 2-Column Single-Screen Grid */}
-      <div className="grid gap-4 lg:grid-cols-12">
-        {/* Left: How Long Would It Take to Crack? */}
-        <div className="lg:col-span-7">
-          <div className="mb-2 flex items-center justify-between">
-            <div className="flex items-center gap-2 font-sans text-xs font-semibold text-neutral-300">
-              <Cpu className="h-4 w-4" />
-              <span>How Long Would It Take to Crack?</span>
+      {/* Bottom Area: Friendly 3-Step Quick Start when empty, Live Results when typing */}
+      {password.length === 0 ? (
+        <div className="space-y-4">
+          {/* 3 Simple Steps */}
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-xl border border-white/[0.08] bg-inset/65 p-3.5">
+              <div className="mb-1.5 flex items-center gap-2">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-white/20 bg-white/[0.08] font-mono text-xs font-semibold text-white">
+                  1
+                </span>
+                <h2 className="text-sm font-semibold text-white">Type or Tap</h2>
+              </div>
+              <p className="text-xs leading-relaxed text-neutral-400">
+                Type any password above, or tap an example below to see how it works in 1 second.
+              </p>
             </div>
-            <span className="font-mono text-[11px] text-neutral-500">
-              {audit.computeDurationMs > 0 ? `${audit.computeDurationMs} ms` : 'Ready'}
-            </span>
+
+            <div className="rounded-xl border border-white/[0.08] bg-inset/65 p-3.5">
+              <div className="mb-1.5 flex items-center gap-2">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-white/20 bg-white/[0.08] font-mono text-xs font-semibold text-white">
+                  2
+                </span>
+                <h2 className="text-sm font-semibold text-white">Check Your Color</h2>
+              </div>
+              <p className="text-xs leading-relaxed text-neutral-400">
+                <span className="font-medium text-red-400">Red</span> = risky,{' '}
+                <span className="font-medium text-amber-400">Yellow</span> = okay,{' '}
+                <span className="font-medium text-emerald-400">Green</span> = safe + leak check.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-white/[0.08] bg-inset/65 p-3.5">
+              <div className="mb-1.5 flex items-center gap-2">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-white/20 bg-white/[0.08] font-mono text-xs font-semibold text-white">
+                  3
+                </span>
+                <h2 className="text-sm font-semibold text-white">Upgrade in 1 Click</h2>
+              </div>
+              <p className="text-xs leading-relaxed text-neutral-400">
+                Grab a stronger version or let us make a brand-new safe password for you.
+              </p>
+            </div>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-hairline bg-surface-1/60">
-            <table className="w-full min-w-[290px] text-left text-[13px]">
-              <thead>
-                <tr className="border-b border-hairline bg-inset/80 font-sans text-xs font-medium text-neutral-400">
-                  <th className="px-2.5 py-2.5 font-medium sm:px-3.5">Website Protection</th>
-                  <th className="hidden px-3.5 py-2.5 font-medium md:table-cell">Method</th>
-                  <th className="whitespace-nowrap px-2.5 py-2.5 text-right font-medium sm:px-3.5">
-                    Est. Time
-                  </th>
-                  <th className="whitespace-nowrap px-2.5 py-2.5 text-right font-medium sm:px-3.5">
-                    Safety
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/[0.06]">
-                {audit.kdfMatrix.map((row) => (
-                  <tr key={row.id} className="transition-colors hover:bg-white/[0.025]">
-                    <td className="px-2.5 py-2.5 font-medium text-neutral-100 sm:px-3.5 sm:py-3">
-                      {KDF_FRIENDLY_LABELS[row.id] ?? row.algorithm}
-                    </td>
-                    <td className="hidden px-3.5 py-3 font-mono text-xs text-neutral-500 md:table-cell">
-                      {row.algorithm}
-                    </td>
-                    <td className="whitespace-nowrap px-2.5 py-2.5 text-right font-mono font-semibold tabular-nums text-white sm:px-3.5 sm:py-3">
-                      {row.formattedTime}
-                    </td>
-                    <td className="whitespace-nowrap px-2.5 py-2.5 text-right sm:px-3.5 sm:py-3">
-                      <span
-                        className={`inline-block rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-[0.06em] ${
-                          password.length === 0
-                            ? 'border-white/10 bg-transparent text-neutral-500'
-                            : kdfBadgeClasses(row.resistanceLabel)
-                        }`}
-                      >
-                        {password.length === 0 ? '—' : row.resistanceLabel}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          {/* One-Tap Examples & Instant Generate for Lazy Users */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-inset/50 px-4 py-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-medium text-neutral-400">Try an example:</span>
+              {[
+                { label: 'P@ssw0rd123', tone: 'text-red-300 border-red-500/30 bg-red-500/10' },
+                { label: 'Summer2026!', tone: 'text-amber-300 border-amber-400/30 bg-amber-500/10' },
+                {
+                  label: 'river-lamp-cloud-stone',
+                  tone: 'text-emerald-300 border-emerald-500/30 bg-emerald-500/10',
+                },
+              ].map((sample) => (
+                <button
+                  key={sample.label}
+                  type="button"
+                  onClick={() => {
+                    onPasswordChange(sample.label);
+                    setRevealed(true);
+                  }}
+                  className={`rounded-full border px-3 py-1 font-mono text-xs transition-transform hover:scale-[1.03] active:scale-95 ${sample.tone}`}
+                >
+                  {sample.label}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                handleGenerate('passphrase');
+                setGeneratorOpen(true);
+              }}
+              className="btn-liquid-glass rounded-full border-emerald-400/40 bg-emerald-500/15 px-4 py-1.5 font-sans text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25"
+            >
+              <Dices className="h-3.5 w-3.5" />
+              <span>Make a Strong One for Me</span>
+            </button>
           </div>
         </div>
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-12">
+          {/* Left: How Long Would It Take to Crack? */}
+          <div className="lg:col-span-7">
+            <div className="mb-2 flex items-center justify-between">
+              <div className="flex items-center gap-2 font-sans text-xs font-semibold text-neutral-300">
+                <Cpu className="h-4 w-4" />
+                <span>How Long Would It Take a Hacker?</span>
+              </div>
+              <span className="font-mono text-[11px] text-neutral-500">
+                {audit.computeDurationMs > 0 ? `${audit.computeDurationMs} ms` : 'Ready'}
+              </span>
+            </div>
 
-        {/* Right: Tabbed What We Found / 3 Stronger Upgrades (Zero Scroll!) */}
-        <div className="lg:col-span-5">
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <div className="inline-flex rounded-lg border border-white/[0.1] bg-inset p-0.5 font-sans text-xs font-medium">
-              <button
-                type="button"
-                onClick={() => setRightTab('findings')}
-                className={`rounded-md px-3 py-1 transition-colors ${
-                  rightTab === 'findings'
-                    ? 'bg-white/12 text-white'
-                    : 'text-neutral-400 hover:text-white'
-                }`}
-              >
-                What We Found ({audit.diagnostics.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setRightTab('upgrades')}
-                className={`inline-flex items-center gap-1 rounded-md px-3 py-1 transition-colors ${
-                  rightTab === 'upgrades'
-                    ? 'bg-emerald-500/20 text-emerald-300'
-                    : hasUpgrades
-                      ? 'text-emerald-400 hover:text-emerald-300'
-                      : 'text-neutral-500 hover:text-neutral-300'
-                }`}
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>Upgrades{hasUpgrades ? ` (${audit.hardenerSuggestions.length})` : ''}</span>
-              </button>
+            <div className="overflow-x-auto rounded-xl border border-hairline bg-surface-1/60">
+              <table className="w-full min-w-[290px] text-left text-[13px]">
+                <thead>
+                  <tr className="border-b border-hairline bg-inset/80 font-sans text-xs font-medium text-neutral-400">
+                    <th className="px-2.5 py-2.5 font-medium sm:px-3.5">Website Type</th>
+                    <th className="whitespace-nowrap px-2.5 py-2.5 text-right font-medium sm:px-3.5">
+                      Crack Time
+                    </th>
+                    <th className="whitespace-nowrap px-2.5 py-2.5 text-right font-medium sm:px-3.5">
+                      Safety
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.06]">
+                  {audit.kdfMatrix.map((row) => (
+                    <tr key={row.id} className="transition-colors hover:bg-white/[0.025]">
+                      <td className="px-2.5 py-2.5 font-medium text-neutral-100 sm:px-3.5 sm:py-3">
+                        {KDF_FRIENDLY_LABELS[row.id] ?? row.algorithm}
+                      </td>
+                      <td className="whitespace-nowrap px-2.5 py-2.5 text-right font-mono font-semibold tabular-nums text-white sm:px-3.5 sm:py-3">
+                        {row.formattedTime}
+                      </td>
+                      <td className="whitespace-nowrap px-2.5 py-2.5 text-right sm:px-3.5 sm:py-3">
+                        <span
+                          className={`inline-block rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-[0.06em] ${kdfBadgeClasses(
+                            row.resistanceLabel
+                          )}`}
+                        >
+                          {row.resistanceLabel}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
 
-          {rightTab === 'upgrades' ? (
-            <SmartHardener
-              suggestions={audit.hardenerSuggestions}
-              onTestUpgrade={(candidate) => {
-                onTestUpgrade(candidate);
-                setRightTab('findings');
-              }}
-              onPractice={(candidate, title) => setDrillTarget({ candidate, title })}
-            />
-          ) : (
-            <div className="flex flex-col gap-2 lg:max-h-[240px] lg:overflow-y-auto lg:pr-1">
-              {password.length === 0 ? (
-                <div className="flex h-[204px] flex-col items-center justify-center rounded-xl border border-dashed border-hairline bg-inset/40 px-4 text-center">
-                  <p className="font-mono text-xs uppercase tracking-[0.12em] text-neutral-300">
-                    Type a password above
-                  </p>
-                  <p className="mt-1.5 text-xs text-neutral-500">
-                    Your password stays 100% inside this browser tab. Nothing is saved or sent.
-                  </p>
-                </div>
-              ) : (
-                audit.diagnostics.map((diag) => (
+          {/* Right: Tabbed What We Found / 3 Stronger Upgrades (Zero Scroll!) */}
+          <div className="lg:col-span-5">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <div className="inline-flex rounded-lg border border-white/[0.1] bg-inset p-0.5 font-sans text-xs font-medium">
+                <button
+                  type="button"
+                  onClick={() => setRightTab('findings')}
+                  className={`rounded-md px-3 py-1 transition-colors ${
+                    rightTab === 'findings'
+                      ? 'bg-white/12 text-white'
+                      : 'text-neutral-400 hover:text-white'
+                  }`}
+                >
+                  What We Found ({audit.diagnostics.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRightTab('upgrades')}
+                  className={`inline-flex items-center gap-1 rounded-md px-3 py-1 transition-colors ${
+                    rightTab === 'upgrades'
+                      ? 'bg-emerald-500/20 text-emerald-300'
+                      : hasUpgrades
+                        ? 'text-emerald-400 hover:text-emerald-300'
+                        : 'text-neutral-500 hover:text-neutral-300'
+                  }`}
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>Upgrades{hasUpgrades ? ` (${audit.hardenerSuggestions.length})` : ''}</span>
+                </button>
+              </div>
+            </div>
+
+            {rightTab === 'upgrades' ? (
+              <SmartHardener
+                suggestions={audit.hardenerSuggestions}
+                onTestUpgrade={(candidate) => {
+                  onTestUpgrade(candidate);
+                  setRightTab('findings');
+                }}
+                onPractice={(candidate, title) => setDrillTarget({ candidate, title })}
+              />
+            ) : (
+              <div className="flex flex-col gap-2 lg:max-h-[240px] lg:overflow-y-auto lg:pr-1">
+                {audit.diagnostics.map((diag) => (
                   <div
                     key={diag.id}
                     className={`rounded-xl border px-3 py-2.5 ${
@@ -960,12 +1022,12 @@ export function PasswordWorkstation({
                       )}
                     </div>
                   </div>
-                ))
-              )}
-            </div>
-          )}
+                ))}
+              </div>
+            )}
+          </div>
         </div>
-      </div>
+      )}
       </section>
 
       {/* Keyboard Shortcuts Hint (desktop / physical keyboard only) */}
