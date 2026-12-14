@@ -6,7 +6,6 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
-  Cpu,
   Dices,
   Eye,
   EyeOff,
@@ -18,7 +17,6 @@ import {
   ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
   Terminal,
   UserRound,
   WifiOff,
@@ -65,6 +63,15 @@ function getStrengthTone(length: number, score: number): Tone {
   return 'green';
 }
 
+function getSimpleVerdict(length: number, score: number): string {
+  if (length === 0) return 'Waiting';
+  if (score === 0) return 'Very Weak';
+  if (score === 1) return 'Weak';
+  if (score === 2) return 'Okay';
+  if (score === 3) return 'Strong';
+  return 'Very Strong';
+}
+
 const TONE_META: Record<
   Tone,
   {
@@ -82,7 +89,7 @@ const TONE_META: Record<
     panelBorder: 'border-white/[0.16]',
     inputFocus: 'focus:border-white/40',
     badge: 'border-white/15 bg-white/[0.06] text-neutral-300',
-    hint: 'Type a password to see how safe it is.',
+    hint: 'Type a password above or tap an example below.',
   },
   red: {
     text: 'text-red-400',
@@ -90,7 +97,7 @@ const TONE_META: Record<
     panelBorder: 'border-red-500/35',
     inputFocus: 'border-red-500/55 focus:border-red-400',
     badge: 'border-red-500/40 bg-red-500/15 text-red-300',
-    hint: 'Easy to guess — upgrade this right away.',
+    hint: 'Too easy to guess — pick a stronger one on the right.',
   },
   yellow: {
     text: 'text-amber-400',
@@ -98,7 +105,7 @@ const TONE_META: Record<
     panelBorder: 'border-amber-400/35',
     inputFocus: 'border-amber-400/55 focus:border-amber-300',
     badge: 'border-amber-400/40 bg-amber-500/15 text-amber-300',
-    hint: 'Average — a few more characters will make it solid.',
+    hint: 'Okay, but adding a few more characters will make it much safer.',
   },
   green: {
     text: 'text-emerald-400',
@@ -106,7 +113,7 @@ const TONE_META: Record<
     panelBorder: 'border-emerald-500/35',
     inputFocus: 'border-emerald-400/55 focus:border-emerald-300',
     badge: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
-    hint: 'Strong — hard for hackers and computers to crack.',
+    hint: 'Great job — very hard for hackers to guess.',
   },
 };
 
@@ -122,12 +129,12 @@ function kdfBadgeClasses(label: KdfCrackRow['resistanceLabel']): string {
 
 function DiagnosticIcon({ severity }: { severity: AuditDiagnostic['severity'] }) {
   if (severity === 'critical')
-    return <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-red-400" />;
+    return <ShieldAlert className="h-4 w-4 shrink-0 text-red-400" />;
   if (severity === 'warning')
-    return <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-400" />;
+    return <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" />;
   if (severity === 'pass')
-    return <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />;
-  return <Info className="h-3.5 w-3.5 shrink-0 text-neutral-400" />;
+    return <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />;
+  return <Info className="h-4 w-4 shrink-0 text-neutral-400" />;
 }
 
 interface HighlightSpan {
@@ -138,11 +145,18 @@ interface HighlightSpan {
 
 function buildHighlightSpans(password: string, diagnostics: AuditDiagnostic[]): HighlightSpan[] {
   if (!password) return [];
-  const marks: Array<{ start: number; end: number; severity: 'warning' | 'critical'; reason: string }> = [];
+  const marks: Array<{
+    start: number;
+    end: number;
+    severity: 'warning' | 'critical';
+    reason: string;
+  }> = [];
   const lower = password.toLowerCase();
 
   for (const diag of diagnostics) {
-    if (!diag.matchedFragment || (diag.severity !== 'critical' && diag.severity !== 'warning')) continue;
+    if (!diag.matchedFragment || (diag.severity !== 'critical' && diag.severity !== 'warning')) {
+      continue;
+    }
     const frag = diag.matchedFragment.toLowerCase();
     if (frag.length < 2) continue;
     const idx = lower.indexOf(frag);
@@ -207,14 +221,21 @@ export function PasswordWorkstation({
   const [generatorOpen, setGeneratorOpen] = useState(false);
   const [genMode, setGenMode] = useState<'passphrase' | 'random'>('passphrase');
   const [genLength, setGenLength] = useState(18);
+  const [techOpen, setTechOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [drillTarget, setDrillTarget] = useState<{ candidate: string; title: string } | null>(null);
-  const [rightTab, setRightTab] = useState<'findings' | 'upgrades'>('findings');
   const inputRef = useRef<HTMLInputElement | null>(null);
   const segmentRefs = useRef<Array<HTMLDivElement | null>>([]);
-  const entropyNumberRef = useRef<HTMLSpanElement | null>(null);
   const drawerRef = useRef<HTMLDivElement | null>(null);
-  const prevEntropyRef = useRef<number>(0);
+
+  const activeSegments = password.length === 0 ? 0 : audit.score + 1;
+  const tone = getStrengthTone(password.length, audit.score);
+  const meta = TONE_META[tone];
+  const verdict = getSimpleVerdict(password.length, audit.score);
+
+  // Typical modern protected-site crack time for plain-English summary
+  const typicalCrackTime =
+    audit.kdfMatrix.find((r) => r.id === 'bcrypt-10')?.formattedTime ?? '—';
 
   const highlightSpans = useMemo(
     () => buildHighlightSpans(password, audit.diagnostics),
@@ -222,7 +243,6 @@ export function PasswordWorkstation({
   );
   const hasHighlightedWeakness = highlightSpans.some((s) => s.severity !== 'none');
 
-  // Keyboard shortcuts: / focuses input, Esc clears password, Ctrl+Enter toggles reveal
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -254,11 +274,6 @@ export function PasswordWorkstation({
     setRevealed(true);
   };
 
-  const activeSegments = password.length === 0 ? 0 : audit.score + 1;
-  const tone = getStrengthTone(password.length, audit.score);
-  const meta = TONE_META[tone];
-  const hasUpgrades = audit.hardenerSuggestions.length > 0;
-
   useEffect(() => {
     segmentRefs.current.forEach((el, idx) => {
       if (!el) return;
@@ -275,23 +290,6 @@ export function PasswordWorkstation({
   }, [activeSegments, audit.effectiveEntropyBits]);
 
   useEffect(() => {
-    const target = entropyNumberRef.current;
-    if (!target) return;
-    const proxy = { val: prevEntropyRef.current };
-    gsap.to(proxy, {
-      val: audit.effectiveEntropyBits,
-      duration: 0.4,
-      ease: 'power2.out',
-      onUpdate: () => {
-        if (entropyNumberRef.current) {
-          entropyNumberRef.current.textContent = proxy.val.toFixed(1);
-        }
-      },
-    });
-    prevEntropyRef.current = audit.effectiveEntropyBits;
-  }, [audit.effectiveEntropyBits]);
-
-  useEffect(() => {
     const drawer = drawerRef.current;
     if (!drawer) return;
     if (contextOpen) {
@@ -302,13 +300,6 @@ export function PasswordWorkstation({
       );
     }
   }, [contextOpen]);
-
-  // If password becomes strong while on upgrades tab, smoothly show findings
-  useEffect(() => {
-    if (!hasUpgrades && rightTab === 'upgrades') {
-      setRightTab('findings');
-    }
-  }, [hasUpgrades, rightTab]);
 
   const hasContext =
     context.firstName.trim().length > 0 ||
@@ -327,32 +318,30 @@ export function PasswordWorkstation({
         ? 'border-amber-400/30 bg-amber-500/[0.05]'
         : 'border-white/[0.1] bg-inset/80';
 
-  const breachPillClasses = breachIsBad
-    ? 'border-red-500/45 bg-red-500/20 text-red-200'
+  const breachHeadline = breachIsBad
+    ? `Unsafe — leaked ${breach.count.toLocaleString()} times in past hacks`
     : breachIsGood
-      ? 'border-emerald-500/40 bg-emerald-500/20 text-emerald-200'
+      ? 'Safe — not found in any known data leaks'
       : breachIsChecking
-        ? 'border-amber-400/40 bg-amber-500/15 text-amber-200'
-        : 'border-white/15 bg-white/[0.06] text-neutral-300';
+        ? 'Checking known data leaks privately...'
+        : breach.state === 'offline'
+          ? 'Offline Mode — leak check paused'
+          : 'Leak check unavailable right now';
 
   return (
-    <div
-      aria-label="Private Password Checker"
-      className="flex flex-col gap-4"
-    >
-      {/* Separate Box 1: Password Input Card */}
+    <div aria-label="Private Password Checker" className="flex flex-col gap-4">
+      {/* BOX 1: Simple, Big Password Input */}
       <section
         aria-label="Password Input"
         className={`glass-panel rounded-2xl p-4 transition-colors duration-300 sm:p-6 ${meta.panelBorder}`}
       >
-        {/* Header Row */}
-        <div className="mb-3.5 flex flex-col gap-2.5 sm:mb-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2 text-neutral-400">
+        <div className="mb-3.5 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2">
             <KeyRound
               className={`h-4 w-4 shrink-0 ${tone === 'neutral' ? 'text-neutral-300' : meta.text}`}
             />
-            <h1 className="font-sans text-base font-semibold tracking-tight text-white sm:text-xl">
-              Check How Safe Your Password Is
+            <h1 className="font-sans text-lg font-semibold tracking-tight text-white sm:text-xl">
+              Check Your Password
             </h1>
           </div>
 
@@ -360,36 +349,14 @@ export function PasswordWorkstation({
             <button
               type="button"
               onClick={() => {
+                handleGenerate('passphrase');
                 setGeneratorOpen((v) => !v);
                 setContextOpen(false);
               }}
-              aria-expanded={generatorOpen}
-              className={`btn-liquid-glass rounded-xl px-3 py-1.5 font-sans text-xs font-medium ${
-                generatorOpen ? 'border-emerald-400/50 text-emerald-300' : 'text-neutral-200'
-              }`}
-              title="Generate a strong password or passphrase locally"
+              className="btn-liquid-glass rounded-full border-emerald-400/35 bg-emerald-500/15 px-3.5 py-1.5 font-sans text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25"
             >
               <Dices className="h-3.5 w-3.5" />
-              <span>Generate</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onToggleAutoClear}
-              aria-pressed={autoClearEnabled}
-              title="Automatically wipe the password from screen after 60 seconds of inactivity"
-              className={`btn-liquid-glass rounded-xl px-3 py-1.5 font-sans text-xs font-medium ${
-                autoClearEnabled ? 'text-neutral-200' : 'text-neutral-500'
-              }`}
-            >
-              <Clock className="h-3.5 w-3.5" />
-              <span>
-                {autoClearEnabled
-                  ? autoClearSeconds !== null
-                    ? `Clear ${autoClearSeconds}s`
-                    : 'Auto-Clear 60s'
-                  : 'Auto-Clear Off'}
-              </span>
+              <span>Make One for Me</span>
             </button>
 
             <button
@@ -399,7 +366,7 @@ export function PasswordWorkstation({
                 setGeneratorOpen(false);
               }}
               aria-expanded={contextOpen}
-              className={`btn-liquid-glass rounded-xl px-3 py-1.5 font-sans text-xs font-medium ${
+              className={`btn-liquid-glass rounded-full px-3.5 py-1.5 font-sans text-xs font-medium ${
                 hasContext ? 'border-amber-400/40 text-amber-300' : 'text-neutral-300'
               }`}
             >
@@ -417,7 +384,7 @@ export function PasswordWorkstation({
           </div>
         </div>
 
-        {/* Extra-Tall Prominent Password Input */}
+        {/* Giant, Easy-to-Use Input */}
         <div className="relative">
           <div
             className={`pointer-events-none absolute inset-y-0 left-3.5 flex items-center transition-colors sm:left-5 ${
@@ -432,12 +399,12 @@ export function PasswordWorkstation({
             type={revealed ? 'text' : 'password'}
             value={password}
             onChange={(e) => onPasswordChange(e.target.value)}
-            placeholder="Type any password to test..."
+            placeholder="Type any password here..."
             autoComplete="off"
             autoCorrect="off"
             autoCapitalize="off"
             spellCheck={false}
-            className={`input-obsidian min-h-[60px] w-full rounded-2xl py-4 pl-11 pr-24 font-mono text-base text-white transition-colors placeholder:font-sans placeholder:text-sm placeholder:text-neutral-500 sm:min-h-[82px] sm:py-6 sm:pl-14 sm:pr-28 sm:text-2xl sm:placeholder:text-lg lg:min-h-[90px] lg:py-7 lg:pl-16 lg:pr-32 lg:text-3xl ${meta.inputFocus}`}
+            className={`input-obsidian min-h-[62px] w-full rounded-2xl py-4 pl-11 pr-24 font-mono text-base text-white transition-colors placeholder:font-sans placeholder:text-sm placeholder:text-neutral-500 sm:min-h-[82px] sm:py-6 sm:pl-14 sm:pr-28 sm:text-2xl sm:placeholder:text-lg lg:min-h-[88px] lg:py-6 lg:pl-16 lg:pr-32 lg:text-3xl ${meta.inputFocus}`}
           />
           <div className="absolute inset-y-0 right-2 flex items-center gap-1 sm:right-3 sm:gap-1.5">
             {password.length > 0 && (
@@ -445,7 +412,7 @@ export function PasswordWorkstation({
                 type="button"
                 onClick={() => onPasswordChange('')}
                 aria-label="Clear password input"
-                className="flex h-9 w-9 items-center justify-center rounded-xl text-neutral-400 transition-colors hover:bg-white/[0.08] hover:text-white sm:h-11 sm:w-11 lg:h-12 lg:w-12"
+                className="flex h-9 w-9 items-center justify-center rounded-xl text-neutral-400 transition-colors hover:bg-white/[0.08] hover:text-white sm:h-11 sm:w-11"
               >
                 <X className="h-4 w-4 sm:h-5 sm:w-5" />
               </button>
@@ -454,7 +421,7 @@ export function PasswordWorkstation({
               type="button"
               onClick={() => setRevealed((r) => !r)}
               aria-label={revealed ? 'Hide password' : 'Show password'}
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/[0.06] text-neutral-200 transition-colors hover:bg-white/[0.14] hover:text-white sm:h-11 sm:w-11 lg:h-12 lg:w-12"
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/[0.06] text-neutral-200 transition-colors hover:bg-white/[0.14] hover:text-white sm:h-11 sm:w-11"
             >
               {revealed ? (
                 <EyeOff className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -465,10 +432,10 @@ export function PasswordWorkstation({
           </div>
         </div>
 
-        {/* Inline Weakness Highlighter (shown when password is revealed) */}
+        {/* Inline Weakness Highlighter (when password is shown) */}
         {revealed && password.length > 0 && hasHighlightedWeakness && (
           <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-white/[0.08] bg-inset/75 px-4 py-2 text-xs">
-            <span className="font-sans font-medium text-neutral-400">Weak spots:</span>
+            <span className="font-medium text-neutral-400">Weak parts:</span>
             <div className="break-all font-mono text-sm">
               {highlightSpans.map((span, i) => (
                 <span
@@ -489,9 +456,9 @@ export function PasswordWorkstation({
           </div>
         )}
 
-        {/* Collapsible CSPRNG Password / Passphrase Generator */}
+        {/* Simple Generator Options */}
         {generatorOpen && (
-          <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/25 bg-inset/95 p-3.5">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/25 bg-inset/95 p-3.5">
             <div className="flex flex-wrap items-center gap-2">
               <div className="inline-flex rounded-lg border border-white/[0.1] bg-void/50 p-0.5 text-xs font-medium">
                 <button
@@ -506,7 +473,7 @@ export function PasswordWorkstation({
                       : 'text-neutral-400 hover:text-white'
                   }`}
                 >
-                  4-Word Passphrase
+                  4 Easy Words
                 </button>
                 <button
                   type="button"
@@ -520,7 +487,7 @@ export function PasswordWorkstation({
                       : 'text-neutral-400 hover:text-white'
                   }`}
                 >
-                  Random Characters
+                  Random Mix
                 </button>
               </div>
 
@@ -549,32 +516,32 @@ export function PasswordWorkstation({
             <button
               type="button"
               onClick={() => handleGenerate()}
-              className="btn-liquid-glass rounded-xl border-emerald-400/40 bg-emerald-500/15 px-3.5 py-1.5 font-sans text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25"
+              className="btn-liquid-glass rounded-xl border-emerald-400/40 bg-emerald-500/15 px-3.5 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25"
             >
               <RefreshCw className="h-3.5 w-3.5" />
-              <span>Generate New</span>
+              <span>Another One</span>
             </button>
           </div>
         )}
 
-        {/* Collapsible Personal Info Drawer */}
+        {/* Optional Personal Info Drawer */}
         {contextOpen && (
           <div
             ref={drawerRef}
-            className="mt-3.5 rounded-xl border border-white/[0.12] bg-inset/95 p-3.5 shadow-[inset_0_2px_8px_rgba(0,0,0,0.65)]"
+            className="mt-3 rounded-xl border border-white/[0.12] bg-inset/95 p-3.5"
           >
             <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-neutral-300">
+              <div className="flex items-center gap-2 text-xs font-medium text-neutral-300">
                 <UserRound className="h-3.5 w-3.5" />
-                <span>Optional: check if your password includes personal details</span>
+                <span>Check if your password uses personal details:</span>
               </div>
               {hasContext && (
                 <button
                   type="button"
                   onClick={() => onContextChange({ firstName: '', birthYear: '', cityOrAlias: '' })}
-                  className="font-mono text-[10px] uppercase tracking-[0.12em] text-neutral-400 hover:text-white"
+                  className="text-xs text-neutral-400 hover:text-white"
                 >
-                  Reset
+                  Clear
                 </button>
               )}
             </div>
@@ -583,9 +550,9 @@ export function PasswordWorkstation({
                 type="text"
                 value={context.firstName}
                 onChange={(e) => onContextChange({ ...context, firstName: e.target.value })}
-                placeholder="First name (e.g. Arjun)"
+                placeholder="Your name (e.g. Tejas)"
                 autoComplete="off"
-                className="input-obsidian w-full rounded-lg px-3 py-2 font-mono text-xs text-white placeholder:text-neutral-600"
+                className="input-obsidian w-full rounded-lg px-3 py-2 text-xs text-white placeholder:text-neutral-600"
               />
               <input
                 type="text"
@@ -598,33 +565,35 @@ export function PasswordWorkstation({
                     birthYear: e.target.value.replace(/\D/g, ''),
                   })
                 }
-                placeholder="Birth year (e.g. 1998)"
+                placeholder="Birth year (e.g. 2006)"
                 autoComplete="off"
-                className="input-obsidian w-full rounded-lg px-3 py-2 font-mono text-xs text-white placeholder:text-neutral-600"
+                className="input-obsidian w-full rounded-lg px-3 py-2 text-xs text-white placeholder:text-neutral-600"
               />
               <input
                 type="text"
                 value={context.cityOrAlias}
                 onChange={(e) => onContextChange({ ...context, cityOrAlias: e.target.value })}
-                placeholder="City or nickname (e.g. Mumbai)"
+                placeholder="City or nickname"
                 autoComplete="off"
-                className="input-obsidian w-full rounded-lg px-3 py-2 font-mono text-xs text-white placeholder:text-neutral-600"
+                className="input-obsidian w-full rounded-lg px-3 py-2 text-xs text-white placeholder:text-neutral-600"
               />
             </div>
 
             {hasContext && (
-              <div className="mt-2.5 flex items-center gap-2 text-xs">
+              <div className="mt-2.5 text-xs">
                 {password.length === 0 ? (
                   <span className="text-neutral-400">
-                    Type a password above to check if any of these details appear inside it.
+                    Now type a password above to test against these details.
                   </span>
-                ) : audit.diagnostics.some((d) => d.category === 'context' && d.code === 'CTX_PROFILE') ? (
+                ) : audit.diagnostics.some(
+                    (d) => d.category === 'context' && d.code === 'CTX_PROFILE'
+                  ) ? (
                   <span className="font-medium text-red-400">
-                    Match found! Your password contains personal info from these fields.
+                    Warning: your password includes personal info from above!
                   </span>
                 ) : (
                   <span className="font-medium text-emerald-400">
-                    Good — none of these personal details were found in your current password.
+                    Good — none of these details appear in your password.
                   </span>
                 )}
               </div>
@@ -633,409 +602,359 @@ export function PasswordWorkstation({
         )}
       </section>
 
-      {/* Separate Box 2: Analytics & Results Card */}
+      {/* BOX 2: Clean, Plain-English Result Card */}
       <section
-        aria-label="Password Safety Analytics"
+        aria-label="Password Result"
         className={`glass-panel rounded-2xl p-4 transition-colors duration-300 sm:p-6 ${meta.panelBorder}`}
       >
-
-      {/* Color-Coded 5-Segment Strength Bar & Stats */}
-      <div className="mb-3.5 rounded-xl border border-hairline bg-surface-1/75 p-4">
-        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span
-              className={`rounded-full border px-3 py-0.5 font-sans text-xs font-semibold uppercase tracking-[0.06em] ${meta.badge}`}
-            >
-              {audit.strengthLabel}
-            </span>
-            <span className="text-sm text-neutral-300">{meta.hint}</span>
-          </div>
-
-          <div className="flex items-baseline gap-3 font-mono">
-            <div className="flex items-baseline gap-1.5">
-              <span
-                ref={entropyNumberRef}
-                className={`text-2xl font-bold tabular-nums transition-colors ${meta.text}`}
-              >
-                0.0
-              </span>
-              <span className="font-sans text-xs font-medium text-neutral-400">
-                / 100+ score
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div
-          className="grid grid-cols-5 gap-2"
-          role="progressbar"
-          aria-valuenow={password.length === 0 ? 0 : audit.score + 1}
-          aria-valuemin={0}
-          aria-valuemax={5}
-          aria-label="Password strength score"
-        >
-          {[0, 1, 2, 3, 4].map((idx) => (
-            <div
-              key={idx}
-              className="relative h-2.5 overflow-hidden rounded-full border border-white/[0.08] bg-inset"
-            >
-              <div
-                ref={(el) => {
-                  segmentRefs.current[idx] = el;
-                }}
-                className={`h-full w-full rounded-full transition-colors duration-300 ${meta.bar}`}
-                style={{ transform: 'scaleX(0)', transformOrigin: 'left center' }}
-              />
-            </div>
-          ))}
-        </div>
-
-        {/* Simple Character Count Strip */}
-        <div className="mt-3 grid grid-cols-3 gap-2 text-xs sm:grid-cols-5">
-          {[
-            { label: 'Length', value: audit.charset.length },
-            { label: 'a-z', value: audit.charset.lowercase },
-            { label: 'A-Z', value: audit.charset.uppercase },
-            { label: '0-9', value: audit.charset.digits },
-            { label: '!@#', value: audit.charset.symbols + audit.charset.unicode },
-          ].map((item) => (
-            <div
-              key={item.label}
-              className="flex items-center justify-between gap-1 rounded-lg border border-white/[0.06] bg-inset/75 px-2.5 py-2 sm:px-3"
-            >
-              <span className="truncate font-sans font-medium text-neutral-400">{item.label}</span>
-              <span
-                className={`font-mono text-sm tabular-nums font-semibold ${
-                  item.value > 0 ? 'text-white' : 'text-neutral-600'
-                }`}
-              >
-                {item.value}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Color-Coded Known Data Leak Check Strip */}
-      <div
-        className={`mb-4 flex flex-col gap-3 rounded-xl border px-3.5 py-3 transition-colors duration-300 sm:flex-row sm:items-center sm:justify-between sm:px-4 ${breachContainerClasses}`}
-      >
-        <div className="flex min-w-0 items-start gap-2.5 sm:items-center sm:gap-3">
-          {breachIsBad ? (
-            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-red-400 sm:mt-0" />
-          ) : breachIsGood ? (
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400 sm:mt-0" />
-          ) : breach.state === 'offline' || offlineMode ? (
-            <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-amber-400 sm:mt-0" />
-          ) : (
-            <Radar
-              className={`mt-0.5 h-4 w-4 shrink-0 text-neutral-400 sm:mt-0 ${
-                breachIsChecking ? 'animate-pulse text-amber-400' : ''
-              }`}
-            />
-          )}
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2 font-sans text-xs">
-              <span
-                className={
-                  breachIsBad
-                    ? 'font-semibold text-red-300'
-                    : breachIsGood
-                      ? 'font-semibold text-emerald-300'
-                      : 'font-semibold text-neutral-200'
-                }
-              >
-                Known Data Leak Check
-              </span>
-              {breach.prefix && (
-                <span className="rounded border border-white/15 bg-void/50 px-1.5 py-0.5 font-mono text-[11px] text-neutral-300">
-                  CODE: {breach.prefix}
-                </span>
-              )}
-            </div>
-            <p className="mt-0.5 break-words font-sans text-xs text-neutral-300/90">
-              {breach.message}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
-          <button
-            type="button"
-            onClick={() => setPrivacyOpen((p) => !p)}
-            aria-expanded={privacyOpen}
-            className="btn-liquid-glass rounded-full px-2.5 py-1 font-sans text-[11px] font-medium text-neutral-300"
-            title="Inspect exact data sent over the network"
-          >
-            <Terminal className="h-3 w-3" />
-            <span>Proof of Privacy</span>
-          </button>
-
-          <span
-            className={`shrink-0 rounded-full border px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] ${breachPillClasses}`}
-          >
-            {breachIsBad
-              ? `EXPOSED (${breach.count.toLocaleString()})`
-              : breachIsGood
-                ? 'SAFE'
-                : breachIsChecking
-                  ? 'CHECKING...'
-                  : breach.state === 'offline'
-                    ? 'OFFLINE'
-                    : breach.state === 'error'
-                      ? 'UNAVAILABLE'
-                      : 'STANDBY'}
-          </span>
-        </div>
-      </div>
-
-      {/* Live "Proof of Privacy" Inspector Drawer */}
-      {privacyOpen && (
-        <div className="mb-4 rounded-xl border border-emerald-500/25 bg-inset/90 px-4 py-3 text-xs">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-mono text-[11px] text-neutral-200">
-              {offlineMode || !breach.prefix
-                ? 'OUTGOING REQUEST: NONE (0 network requests sent)'
-                : `GET https://api.pwnedpasswords.com/range/${breach.prefix}`}
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2 py-0.5 font-sans text-[11px] font-medium text-emerald-300">
-              <CheckCircle2 className="h-3 w-3" />
-              0 bytes of your real password sent
-            </span>
-          </div>
-          <p className="mt-1.5 text-[11px] text-neutral-400">
-            Only the first 5 characters of a local SHA-1 hash leave your browser. The rest of the
-            matching happens completely offline inside your device memory.
-          </p>
-        </div>
-      )}
-
-      {/* Bottom Area: Friendly 3-Step Quick Start when empty, Live Results when typing */}
-      {password.length === 0 ? (
-        <div className="space-y-4">
-          {/* 3 Simple Steps */}
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border border-white/[0.08] bg-inset/65 p-3.5">
-              <div className="mb-1.5 flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-white/20 bg-white/[0.08] font-mono text-xs font-semibold text-white">
-                  1
-                </span>
-                <h2 className="text-sm font-semibold text-white">Type or Tap</h2>
+        {password.length === 0 ? (
+          /* Ultra-Simple Empty State */
+          <div className="space-y-4">
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="rounded-xl border border-white/[0.08] bg-inset/65 p-3.5">
+                <div className="mb-1 flex items-center gap-2">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full border border-white/20 bg-white/[0.08] text-xs font-bold text-white">
+                    1
+                  </span>
+                  <h2 className="text-sm font-semibold text-white">Type or Tap</h2>
+                </div>
+                <p className="text-xs leading-relaxed text-neutral-400">
+                  Type a password above, or tap a quick example below.
+                </p>
               </div>
-              <p className="text-xs leading-relaxed text-neutral-400">
-                Type any password above, or tap an example below to see how it works in 1 second.
-              </p>
-            </div>
 
-            <div className="rounded-xl border border-white/[0.08] bg-inset/65 p-3.5">
-              <div className="mb-1.5 flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-white/20 bg-white/[0.08] font-mono text-xs font-semibold text-white">
-                  2
-                </span>
-                <h2 className="text-sm font-semibold text-white">Check Your Color</h2>
+              <div className="rounded-xl border border-white/[0.08] bg-inset/65 p-3.5">
+                <div className="mb-1 flex items-center gap-2">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full border border-white/20 bg-white/[0.08] text-xs font-bold text-white">
+                    2
+                  </span>
+                  <h2 className="text-sm font-semibold text-white">See Your Color</h2>
+                </div>
+                <p className="text-xs leading-relaxed text-neutral-400">
+                  <span className="font-medium text-red-400">Red</span> = weak,{' '}
+                  <span className="font-medium text-amber-400">Yellow</span> = okay,{' '}
+                  <span className="font-medium text-emerald-400">Green</span> = safe.
+                </p>
               </div>
-              <p className="text-xs leading-relaxed text-neutral-400">
-                <span className="font-medium text-red-400">Red</span> = risky,{' '}
-                <span className="font-medium text-amber-400">Yellow</span> = okay,{' '}
-                <span className="font-medium text-emerald-400">Green</span> = safe + leak check.
-              </p>
-            </div>
 
-            <div className="rounded-xl border border-white/[0.08] bg-inset/65 p-3.5">
-              <div className="mb-1.5 flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-white/20 bg-white/[0.08] font-mono text-xs font-semibold text-white">
-                  3
-                </span>
-                <h2 className="text-sm font-semibold text-white">Upgrade in 1 Click</h2>
-              </div>
-              <p className="text-xs leading-relaxed text-neutral-400">
-                Grab a stronger version or let us make a brand-new safe password for you.
-              </p>
-            </div>
-          </div>
-
-          {/* One-Tap Examples & Instant Generate for Lazy Users */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-inset/50 px-4 py-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-medium text-neutral-400">Try an example:</span>
-              {[
-                { label: 'P@ssw0rd123', tone: 'text-red-300 border-red-500/30 bg-red-500/10' },
-                { label: 'Summer2026!', tone: 'text-amber-300 border-amber-400/30 bg-amber-500/10' },
-                {
-                  label: 'river-lamp-cloud-stone',
-                  tone: 'text-emerald-300 border-emerald-500/30 bg-emerald-500/10',
-                },
-              ].map((sample) => (
-                <button
-                  key={sample.label}
-                  type="button"
-                  onClick={() => {
-                    onPasswordChange(sample.label);
-                    setRevealed(true);
-                  }}
-                  className={`rounded-full border px-3 py-1 font-mono text-xs transition-transform hover:scale-[1.03] active:scale-95 ${sample.tone}`}
-                >
-                  {sample.label}
-                </button>
-              ))}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                handleGenerate('passphrase');
-                setGeneratorOpen(true);
-              }}
-              className="btn-liquid-glass rounded-full border-emerald-400/40 bg-emerald-500/15 px-4 py-1.5 font-sans text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25"
-            >
-              <Dices className="h-3.5 w-3.5" />
-              <span>Make a Strong One for Me</span>
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="grid gap-4 lg:grid-cols-12">
-          {/* Left: How Long Would It Take to Crack? */}
-          <div className="lg:col-span-7">
-            <div className="mb-2 flex items-center justify-between">
-              <div className="flex items-center gap-2 font-sans text-xs font-semibold text-neutral-300">
-                <Cpu className="h-4 w-4" />
-                <span>How Long Would It Take a Hacker?</span>
-              </div>
-              <span className="font-mono text-[11px] text-neutral-500">
-                {audit.computeDurationMs > 0 ? `${audit.computeDurationMs} ms` : 'Ready'}
-              </span>
-            </div>
-
-            <div className="overflow-x-auto rounded-xl border border-hairline bg-surface-1/60">
-              <table className="w-full min-w-[290px] text-left text-[13px]">
-                <thead>
-                  <tr className="border-b border-hairline bg-inset/80 font-sans text-xs font-medium text-neutral-400">
-                    <th className="px-2.5 py-2.5 font-medium sm:px-3.5">Website Type</th>
-                    <th className="whitespace-nowrap px-2.5 py-2.5 text-right font-medium sm:px-3.5">
-                      Crack Time
-                    </th>
-                    <th className="whitespace-nowrap px-2.5 py-2.5 text-right font-medium sm:px-3.5">
-                      Safety
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/[0.06]">
-                  {audit.kdfMatrix.map((row) => (
-                    <tr key={row.id} className="transition-colors hover:bg-white/[0.025]">
-                      <td className="px-2.5 py-2.5 font-medium text-neutral-100 sm:px-3.5 sm:py-3">
-                        {KDF_FRIENDLY_LABELS[row.id] ?? row.algorithm}
-                      </td>
-                      <td className="whitespace-nowrap px-2.5 py-2.5 text-right font-mono font-semibold tabular-nums text-white sm:px-3.5 sm:py-3">
-                        {row.formattedTime}
-                      </td>
-                      <td className="whitespace-nowrap px-2.5 py-2.5 text-right sm:px-3.5 sm:py-3">
-                        <span
-                          className={`inline-block rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-[0.06em] ${kdfBadgeClasses(
-                            row.resistanceLabel
-                          )}`}
-                        >
-                          {row.resistanceLabel}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Right: Tabbed What We Found / 3 Stronger Upgrades (Zero Scroll!) */}
-          <div className="lg:col-span-5">
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <div className="inline-flex rounded-lg border border-white/[0.1] bg-inset p-0.5 font-sans text-xs font-medium">
-                <button
-                  type="button"
-                  onClick={() => setRightTab('findings')}
-                  className={`rounded-md px-3 py-1 transition-colors ${
-                    rightTab === 'findings'
-                      ? 'bg-white/12 text-white'
-                      : 'text-neutral-400 hover:text-white'
-                  }`}
-                >
-                  What We Found ({audit.diagnostics.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRightTab('upgrades')}
-                  className={`inline-flex items-center gap-1 rounded-md px-3 py-1 transition-colors ${
-                    rightTab === 'upgrades'
-                      ? 'bg-emerald-500/20 text-emerald-300'
-                      : hasUpgrades
-                        ? 'text-emerald-400 hover:text-emerald-300'
-                        : 'text-neutral-500 hover:text-neutral-300'
-                  }`}
-                >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>Upgrades{hasUpgrades ? ` (${audit.hardenerSuggestions.length})` : ''}</span>
-                </button>
+              <div className="rounded-xl border border-white/[0.08] bg-inset/65 p-3.5">
+                <div className="mb-1 flex items-center gap-2">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full border border-white/20 bg-white/[0.08] text-xs font-bold text-white">
+                    3
+                  </span>
+                  <h2 className="text-sm font-semibold text-white">Copy a Better One</h2>
+                </div>
+                <p className="text-xs leading-relaxed text-neutral-400">
+                  Get stronger options in 1 click—nothing is ever saved or sent.
+                </p>
               </div>
             </div>
 
-            {rightTab === 'upgrades' ? (
-              <SmartHardener
-                suggestions={audit.hardenerSuggestions}
-                onTestUpgrade={(candidate) => {
-                  onTestUpgrade(candidate);
-                  setRightTab('findings');
-                }}
-                onPractice={(candidate, title) => setDrillTarget({ candidate, title })}
-              />
-            ) : (
-              <div className="flex flex-col gap-2 lg:max-h-[240px] lg:overflow-y-auto lg:pr-1">
-                {audit.diagnostics.map((diag) => (
-                  <div
-                    key={diag.id}
-                    className={`rounded-xl border px-3 py-2.5 ${
-                      diag.severity === 'critical'
-                        ? 'border-red-500/35 bg-red-500/[0.07]'
-                        : diag.severity === 'warning'
-                          ? 'border-amber-400/30 bg-amber-500/[0.06]'
-                          : diag.severity === 'pass'
-                            ? 'border-emerald-500/30 bg-emerald-500/[0.06]'
-                            : 'border-hairline bg-inset/70'
-                    }`}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-inset/50 px-4 py-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-medium text-neutral-400">Tap to try:</span>
+                {[
+                  { label: 'P@ssw0rd123', tone: 'text-red-300 border-red-500/30 bg-red-500/10' },
+                  { label: 'Summer2026!', tone: 'text-amber-300 border-amber-400/30 bg-amber-500/10' },
+                  {
+                    label: 'river-lamp-cloud-stone',
+                    tone: 'text-emerald-300 border-emerald-500/30 bg-emerald-500/10',
+                  },
+                ].map((sample) => (
+                  <button
+                    key={sample.label}
+                    type="button"
+                    onClick={() => {
+                      onPasswordChange(sample.label);
+                      setRevealed(true);
+                    }}
+                    className={`rounded-full border px-3 py-1 font-mono text-xs transition-transform hover:scale-[1.03] active:scale-95 ${sample.tone}`}
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-start gap-2">
-                        <div className="mt-0.5">
-                          <DiagnosticIcon severity={diag.severity} />
-                        </div>
-                        <div className="min-w-0">
-                          <span className="text-[13px] font-semibold text-neutral-100">
-                            {diag.label}
-                          </span>
-                          <p className="mt-0.5 text-xs leading-relaxed text-neutral-400">
-                            {diag.detail}
-                          </p>
-                        </div>
-                      </div>
-                      {diag.penaltyBits > 0 && (
-                        <span className="shrink-0 font-mono text-[10px] font-semibold tabular-nums text-red-400">
-                          -{diag.penaltyBits}
-                        </span>
-                      )}
-                    </div>
+                    {sample.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : (
+          /* Simple, Clear Active Results */
+          <div className="space-y-4">
+            {/* 1. Big Verdict + 5-Segment Color Bar + Plain Crack Time */}
+            <div className="rounded-xl border border-hairline bg-surface-1/75 p-4">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span
+                    className={`rounded-full border px-3 py-0.5 text-xs font-semibold uppercase tracking-wide ${meta.badge}`}
+                  >
+                    {verdict}
+                  </span>
+                  <span className="text-sm text-neutral-200">{meta.hint}</span>
+                </div>
+
+                <div className="text-xs text-neutral-400 sm:text-sm">
+                  Time to crack:{' '}
+                  <span className={`font-semibold ${meta.text}`}>{typicalCrackTime}</span>
+                </div>
+              </div>
+
+              <div
+                className="grid grid-cols-5 gap-2"
+                role="progressbar"
+                aria-valuenow={audit.score + 1}
+                aria-valuemin={0}
+                aria-valuemax={5}
+                aria-label="Password strength score"
+              >
+                {[0, 1, 2, 3, 4].map((idx) => (
+                  <div
+                    key={idx}
+                    className="relative h-2.5 overflow-hidden rounded-full border border-white/[0.08] bg-inset"
+                  >
+                    <div
+                      ref={(el) => {
+                        segmentRefs.current[idx] = el;
+                      }}
+                      className={`h-full w-full rounded-full transition-colors duration-300 ${meta.bar}`}
+                      style={{ transform: 'scaleX(0)', transformOrigin: 'left center' }}
+                    />
                   </div>
                 ))}
               </div>
-            )}
+            </div>
+
+            {/* 2. Simple Leak Check Banner */}
+            <div
+              className={`flex flex-col gap-2 rounded-xl border px-4 py-3 transition-colors duration-300 sm:flex-row sm:items-center sm:justify-between ${breachContainerClasses}`}
+            >
+              <div className="flex items-center gap-2.5">
+                {breachIsBad ? (
+                  <ShieldAlert className="h-4 w-4 shrink-0 text-red-400" />
+                ) : breachIsGood ? (
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400" />
+                ) : breach.state === 'offline' || offlineMode ? (
+                  <WifiOff className="h-4 w-4 shrink-0 text-amber-400" />
+                ) : (
+                  <Radar
+                    className={`h-4 w-4 shrink-0 text-neutral-400 ${
+                      breachIsChecking ? 'animate-pulse text-amber-400' : ''
+                    }`}
+                  />
+                )}
+                <span
+                  className={`text-sm font-medium ${
+                    breachIsBad
+                      ? 'text-red-300'
+                      : breachIsGood
+                        ? 'text-emerald-300'
+                        : 'text-neutral-200'
+                  }`}
+                >
+                  {breachHeadline}
+                </span>
+              </div>
+
+              <span className="text-xs text-neutral-400">
+                Checked privately in your browser
+              </span>
+            </div>
+
+            {/* 3. Simple 2-Column Split: "Why?" + "Better Passwords" */}
+            <div className="grid gap-4 lg:grid-cols-2">
+              {/* Left: Plain-English Findings */}
+              <div>
+                <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-neutral-400">
+                  Why? ({audit.diagnostics.length})
+                </h2>
+                <div className="flex flex-col gap-2 lg:max-h-[210px] lg:overflow-y-auto lg:pr-1">
+                  {audit.diagnostics.map((diag) => (
+                    <div
+                      key={diag.id}
+                      className={`flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 ${
+                        diag.severity === 'critical'
+                          ? 'border-red-500/35 bg-red-500/[0.07]'
+                          : diag.severity === 'warning'
+                            ? 'border-amber-400/30 bg-amber-500/[0.06]'
+                            : diag.severity === 'pass'
+                              ? 'border-emerald-500/30 bg-emerald-500/[0.06]'
+                              : 'border-hairline bg-inset/70'
+                      }`}
+                    >
+                      <div className="mt-0.5">
+                        <DiagnosticIcon severity={diag.severity} />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium text-neutral-100">{diag.label}</div>
+                        <p className="mt-0.5 text-xs leading-relaxed text-neutral-400">
+                          {diag.detail}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Right: Ready-to-Use Better Passwords */}
+              <div>
+                <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-neutral-400">
+                  Better Passwords You Can Use
+                </h2>
+                <SmartHardener
+                  suggestions={audit.hardenerSuggestions}
+                  onTestUpgrade={onTestUpgrade}
+                  onPractice={(candidate, title) => setDrillTarget({ candidate, title })}
+                />
+              </div>
+            </div>
+
+            {/* 4. Optional Collapsible Technical Details (Collapsed by Default) */}
+            <div className="border-t border-white/[0.08] pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setTechOpen((v) => !v)}
+                  aria-expanded={techOpen}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-400 transition-colors hover:text-white"
+                >
+                  {techOpen ? (
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  ) : (
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  )}
+                  <span>{techOpen ? 'Hide Technical Details' : 'Show Technical Details'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onToggleAutoClear}
+                  aria-pressed={autoClearEnabled}
+                  className="inline-flex items-center gap-1.5 text-xs text-neutral-500 transition-colors hover:text-neutral-200"
+                >
+                  <Clock className="h-3.5 w-3.5" />
+                  <span>
+                    {autoClearEnabled
+                      ? autoClearSeconds !== null
+                        ? `Auto-clears in ${autoClearSeconds}s`
+                        : 'Auto-Clear: 60s'
+                      : 'Auto-Clear: Off'}
+                  </span>
+                </button>
+              </div>
+
+              {techOpen && (
+                <div className="mt-3 space-y-3 rounded-xl border border-white/[0.08] bg-inset/70 p-3.5">
+                  {/* Character counts */}
+                  <div className="grid grid-cols-3 gap-2 text-xs sm:grid-cols-6">
+                    {[
+                      { label: 'Length', value: audit.charset.length },
+                      { label: 'a-z', value: audit.charset.lowercase },
+                      { label: 'A-Z', value: audit.charset.uppercase },
+                      { label: '0-9', value: audit.charset.digits },
+                      { label: '!@#', value: audit.charset.symbols + audit.charset.unicode },
+                      { label: 'Score', value: `${audit.effectiveEntropyBits.toFixed(0)}b` },
+                    ].map((item) => (
+                      <div
+                        key={item.label}
+                        className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-void/40 px-2.5 py-1.5"
+                      >
+                        <span className="text-neutral-400">{item.label}</span>
+                        <span className="font-mono font-semibold text-white">{item.value}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* 4-Row KDF Table */}
+                  <div className="overflow-x-auto rounded-xl border border-hairline bg-surface-1/60">
+                    <table className="w-full min-w-[290px] text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-hairline bg-inset/80 text-neutral-400">
+                          <th className="px-3 py-2 font-medium">Website Type</th>
+                          <th className="hidden px-3 py-2 font-medium sm:table-cell">Method</th>
+                          <th className="px-3 py-2 text-right font-medium">Crack Time</th>
+                          <th className="px-3 py-2 text-right font-medium">Safety</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/[0.06]">
+                        {audit.kdfMatrix.map((row) => (
+                          <tr key={row.id}>
+                            <td className="px-3 py-2 text-neutral-200">
+                              {KDF_FRIENDLY_LABELS[row.id] ?? row.algorithm}
+                            </td>
+                            <td className="hidden px-3 py-2 font-mono text-neutral-500 sm:table-cell">
+                              {row.algorithm}
+                            </td>
+                            <td className="px-3 py-2 text-right font-mono font-semibold text-white">
+                              {row.formattedTime}
+                            </td>
+                            <td className="px-3 py-2 text-right">
+                              <span
+                                className={`inline-block rounded-full border px-2 py-0.5 text-[10px] uppercase ${kdfBadgeClasses(
+                                  row.resistanceLabel
+                                )}`}
+                              >
+                                {row.resistanceLabel}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Proof of Privacy */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setPrivacyOpen((p) => !p)}
+                      className="btn-liquid-glass rounded-full px-3 py-1 text-[11px] font-medium text-neutral-300"
+                    >
+                      <Terminal className="h-3 w-3" />
+                      <span>Proof of Privacy</span>
+                    </button>
+                    <span className="font-mono text-[11px] text-neutral-500">
+                      {audit.computeDurationMs} ms local compute
+                    </span>
+                  </div>
+
+                  {privacyOpen && (
+                    <div className="rounded-lg border border-emerald-500/25 bg-void/50 px-3 py-2 font-mono text-[11px] text-neutral-300">
+                      {offlineMode || !breach.prefix
+                        ? 'OUTGOING REQUEST: NONE (0 network requests sent)'
+                        : `GET https://api.pwnedpasswords.com/range/${breach.prefix} · 0 bytes of password sent`}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        )}
       </section>
 
-      {/* Keyboard Shortcuts Hint (desktop / physical keyboard only) */}
+      {/* Keyboard Shortcuts Hint (desktop only) */}
       <div className="hidden flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-neutral-500 md:flex">
-        <span><kbd className="rounded border border-white/15 bg-inset px-1.5 py-0.5 font-mono text-[10px] text-neutral-300">/</kbd> focus input</span>
-        <span><kbd className="rounded border border-white/15 bg-inset px-1.5 py-0.5 font-mono text-[10px] text-neutral-300">Esc</kbd> clear</span>
-        <span><kbd className="rounded border border-white/15 bg-inset px-1.5 py-0.5 font-mono text-[10px] text-neutral-300">Ctrl+Enter</kbd> show/hide</span>
-        <span><kbd className="rounded border border-white/15 bg-inset px-1.5 py-0.5 font-mono text-[10px] text-neutral-300">T</kbd> switch theme</span>
+        <span>
+          <kbd className="rounded border border-white/15 bg-inset px-1.5 py-0.5 font-mono text-[10px] text-neutral-300">
+            /
+          </kbd>{' '}
+          focus
+        </span>
+        <span>
+          <kbd className="rounded border border-white/15 bg-inset px-1.5 py-0.5 font-mono text-[10px] text-neutral-300">
+            Esc
+          </kbd>{' '}
+          clear
+        </span>
+        <span>
+          <kbd className="rounded border border-white/15 bg-inset px-1.5 py-0.5 font-mono text-[10px] text-neutral-300">
+            Ctrl+Enter
+          </kbd>{' '}
+          show/hide
+        </span>
+        <span>
+          <kbd className="rounded border border-white/15 bg-inset px-1.5 py-0.5 font-mono text-[10px] text-neutral-300">
+            T
+          </kbd>{' '}
+          theme
+        </span>
       </div>
 
       {drillTarget && (
