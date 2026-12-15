@@ -3,6 +3,12 @@
 @tailwind utilities;
 
 :root {
+  --rgb-void: 5 5 5;
+  --rgb-ground: 10 10 10;
+  --rgb-surface-1: 18 18 18;
+  --rgb-surface-2: 26 26 26;
+  --rgb-inset: 14 14 14;
+  --rgb-hairline: 38 38 38;
   --bg-void: #050505;
   --bg-ground: #0a0a0a;
   --bg-surface-1: #121212;
@@ -21,11 +27,17 @@
 
 html.light {
   color-scheme: light;
+  --rgb-void: 245 245 247;
+  --rgb-ground: 255 255 255;
+  --rgb-surface-1: 248 248 251;
+  --rgb-surface-2: 241 241 245;
+  --rgb-inset: 243 243 247;
+  --rgb-hairline: 212 212 216;
   --bg-void: #f5f5f7;
   --bg-ground: #ffffff;
-  --bg-surface-1: #ffffff;
-  --bg-surface-2: #f1f1f4;
-  --bg-inset: #f4f4f6;
+  --bg-surface-1: #f8f8fb;
+  --bg-surface-2: #f1f1f5;
+  --bg-inset: #f3f3f7;
   --border-hairline: #d4d4d8;
   --glass-fill-soft: rgba(255, 255, 255, 0.72);
   --glass-fill-mid: rgba(255, 255, 255, 0.85);
@@ -296,46 +308,12 @@ html.light .glass-grid-backdrop {
     linear-gradient(to bottom, rgba(0, 0, 0, 0.038) 1px, transparent 1px);
 }
 
-/* Surface & border utilities in light mode */
-html.light .bg-void,
-html.light .bg-void\/70,
-html.light .bg-void\/75,
-html.light .bg-void\/80 {
-  background-color: rgba(245, 245, 247, 0.88);
-}
-
-html.light .bg-ground,
-html.light .bg-ground\/80 {
-  background-color: rgba(255, 255, 255, 0.9);
-}
-
-html.light .bg-surface-1,
-html.light .bg-surface-1\/60,
-html.light .bg-surface-1\/70,
-html.light .bg-surface-1\/75 {
-  background-color: rgba(247, 247, 250, 0.95);
-}
-
-html.light .bg-inset,
-html.light .bg-inset\/40,
-html.light .bg-inset\/70,
-html.light .bg-inset\/75,
-html.light .bg-inset\/80,
-html.light .bg-inset\/90,
-html.light .bg-inset\/95 {
-  background-color: #f2f2f5;
-}
-
 html.light .bg-white\/\[0\.04\],
 html.light .bg-white\/\[0\.05\],
 html.light .bg-white\/\[0\.06\],
 html.light .bg-white\/\[0\.08\],
 html.light .bg-white\/12 {
   background-color: rgba(0, 0, 0, 0.06);
-}
-
-html.light .border-hairline {
-  border-color: #d4d4d8;
 }
 
 html.light .border-white\/\[0\.06\],

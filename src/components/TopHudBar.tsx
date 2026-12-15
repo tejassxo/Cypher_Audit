@@ -137,7 +137,7 @@ export function TopHudBar({
           >
             <span
               className={`flex items-center justify-center transition-transform duration-300 ${
-                theme === 'dark' ? 'rotate-0' : 'rotate-180'
+                theme === 'dark' ? 'rotate-0' : '-rotate-12'
               }`}
             >
               {theme === 'dark' ? (

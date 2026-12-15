@@ -4,14 +4,14 @@ export default {
   theme: {
     extend: {
       colors: {
-        void: '#050505',
-        ground: '#0A0A0A',
+        void: 'rgb(var(--rgb-void) / <alpha-value>)',
+        ground: 'rgb(var(--rgb-ground) / <alpha-value>)',
         surface: {
-          1: '#121212',
-          2: '#1A1A1A',
+          1: 'rgb(var(--rgb-surface-1) / <alpha-value>)',
+          2: 'rgb(var(--rgb-surface-2) / <alpha-value>)',
         },
-        inset: '#0E0E0E',
-        hairline: '#262626',
+        inset: 'rgb(var(--rgb-inset) / <alpha-value>)',
+        hairline: 'rgb(var(--rgb-hairline) / <alpha-value>)',
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
